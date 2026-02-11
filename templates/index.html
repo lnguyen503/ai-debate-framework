@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Response Paradigm Analyzer - Professional Comparison Tool</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Markdown and Code Highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <h1>AI Response Paradigm Analyzer</h1>
+            <p>Professional comparison of Single Prompt, Council AI, and Multi-Agent Debate approaches</p>
+        </header>
+
+        <!-- API Keys (Collapsible - starts expanded) -->
+        <div class="api-section">
+            <button class="collapse-btn" onclick="toggleSection('api-content')">
+                ⚙️ API Keys <span id="api-toggle">▼</span>
+            </button>
+            <div id="api-content" class="collapsible-content" style="display: flex;">
+                <input type="password" id="anthropic-key" placeholder="Anthropic API Key">
+                <input type="password" id="google-key" placeholder="Google API Key">
+                <button onclick="setAPIKeys()" class="primary-btn">Set Keys</button>
+                <button onclick="checkKeys()" class="secondary-btn" style="padding: 10px 15px;">🔍 Check</button>
+                <span id="key-status"></span>
+            </div>
+        </div>
+
+        <!-- Main Question Input -->
+        <div class="question-section">
+            <h2>📝 Your Question</h2>
+            <textarea id="main-question" rows="3" placeholder="Enter your question here (used by all three approaches)..."></textarea>
+            <div class="action-buttons">
+                <button onclick="runAll()" class="primary-btn big-btn">▶️ Run All Three Approaches</button>
+                <button onclick="clearAll()" class="secondary-btn">🗑️ Clear All</button>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div class="results-container">
+            <!-- Approach 1: Single Prompting -->
+            <div class="approach-panel">
+                <div class="panel-header" onclick="togglePanel('single')">
+                    <h3>💬 Single Prompting</h3>
+                    <div class="panel-controls">
+                        <select id="single-model" class="model-select" onclick="event.stopPropagation()">
+                            {% for model_id, model_name in models.items() %}
+                            <option value="{{ model_id }}">{{ model_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button onclick="event.stopPropagation(); runSingle()" class="run-btn-small">Run</button>
+                        <span class="toggle-icon" id="toggle-single">▼</span>
+                    </div>
+                </div>
+                <div id="panel-single" class="panel-body">
+                    <div class="status-bar" id="status-single">Ready</div>
+                    <div id="single-response" class="response-box">
+                        Click "Run" to get a single AI response...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Approach 2: Council AI -->
+            <div class="approach-panel">
+                <div class="panel-header" onclick="togglePanel('council')">
+                    <h3>👥 Council AI (4 Agents + Judge)</h3>
+                    <div class="panel-controls">
+                        <button onclick="event.stopPropagation(); toggleConfig('council-config')" class="config-btn">⚙️</button>
+                        <button onclick="event.stopPropagation(); runCouncil()" class="run-btn-small">Run</button>
+                        <span class="toggle-icon" id="toggle-council">▼</span>
+                    </div>
+                </div>
+                <div id="panel-council" class="panel-body">
+                    <!-- Config Section (Collapsible) -->
+                    <div id="council-config" class="config-section" style="display: none;">
+                        <div class="config-grid">
+                            <div>
+                                <label>Agent 1:</label>
+                                <select id="council-model-1">
+                                    {% for model_id, model_name in models.items() %}
+                                    <option value="{{ model_id }}">{{ model_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label>Agent 2:</label>
+                                <select id="council-model-2">
+                                    {% for model_id, model_name in models.items() %}
+                                    <option value="{{ model_id }}">{{ model_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label>Agent 3:</label>
+                                <select id="council-model-3">
+                                    {% for model_id, model_name in models.items() %}
+                                    <option value="{{ model_id }}">{{ model_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label>Agent 4:</label>
+                                <select id="council-model-4">
+                                    {% for model_id, model_name in models.items() %}
+                                    <option value="{{ model_id }}">{{ model_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label>Judge:</label>
+                                <select id="council-judge">
+                                    {% for model_id, model_name in models.items() %}
+                                    <option value="{{ model_id }}">{{ model_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="status-bar" id="status-council">Ready</div>
+                    
+                    <!-- Agent Responses -->
+                    <div id="council-responses" class="council-results">
+                        Click "Run" to see 4 agents provide answers...
+                    </div>
+                    
+                    <!-- Judge Result -->
+                    <div class="judge-section">
+                        <h4>🏛️ Judge's Verdict</h4>
+                        <div id="council-judge-result" class="response-box">
+                            Waiting for judge evaluation...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Approach 3: Debating AI -->
+            <div class="approach-panel">
+                <div class="panel-header" onclick="togglePanel('debate')">
+                    <h3>⚔️ Debating AI (Pro vs Con)</h3>
+                    <div class="panel-controls">
+                        <button onclick="event.stopPropagation(); toggleConfig('debate-config')" class="config-btn">⚙️</button>
+                        <button onclick="event.stopPropagation(); runDebate()" class="run-btn-small">Run</button>
+                        <span class="toggle-icon" id="toggle-debate">▼</span>
+                    </div>
+                </div>
+                <div id="panel-debate" class="panel-body">
+                    <!-- Config Section (Collapsible) -->
+                    <div id="debate-config" class="config-section" style="display: none;">
+                        <div class="config-grid">
+                            <div>
+                                <label>Pro (Debater 1):</label>
+                                <input type="text" id="debate-name-1" value="Pro">
+                                <select id="debate-model-1">
+                                    {% for model_id, model_name in models.items() %}
+                                    <option value="{{ model_id }}">{{ model_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label>Con (Debater 2):</label>
+                                <input type="text" id="debate-name-2" value="Con">
+                                <select id="debate-model-2">
+                                    {% for model_id, model_name in models.items() %}
+                                    <option value="{{ model_id }}">{{ model_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label>Max Rounds:</label>
+                                <input type="number" id="debate-rounds" value="2" min="1" max="5">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="status-bar" id="status-debate">Ready</div>
+                    
+                    <!-- Debate History -->
+                    <div id="debate-history" class="debate-results">
+                        Click "Run" to start the debate...
+                    </div>
+                    
+                    <!-- Consensus -->
+                    <div class="consensus-section">
+                        <h4>🤝 Final Consensus</h4>
+                        <div id="debate-consensus" class="response-box">
+                            Waiting for consensus...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meta Review -->
+            <div class="approach-panel meta-panel">
+                <div class="panel-header" onclick="togglePanel('review')">
+                    <h3>🎯 Meta Review & Comparison</h3>
+                    <div class="panel-controls">
+                        <select id="review-model" class="model-select" onclick="event.stopPropagation()">
+                            {% for model_id, model_name in models.items() %}
+                            <option value="{{ model_id }}">{{ model_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button onclick="event.stopPropagation(); runMetaReview()" class="run-btn-small">Review</button>
+                        <span class="toggle-icon" id="toggle-review">▼</span>
+                    </div>
+                </div>
+                <div id="panel-review" class="panel-body">
+                    <div class="status-bar" id="status-review">Ready - Run all three approaches first</div>
+                    
+                    <!-- Summary Cards -->
+                    <div id="review-summary" class="summary-cards" style="display: none;">
+                        <div class="summary-card">
+                            <div class="card-title">Single</div>
+                            <div class="rating" id="single-rating">-/10</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="card-title">Council</div>
+                            <div class="rating" id="council-rating">-/10</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="card-title">Debate</div>
+                            <div class="rating" id="debate-rating">-/10</div>
+                        </div>
+                        <div class="summary-card winner-card">
+                            <div class="card-title">🏆 Winner</div>
+                            <div class="winner-name" id="winner-name">-</div>
+                            <div class="winner-reason" id="winner-reason"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Detailed Review -->
+                    <div id="meta-review-result" class="response-box">
+                        Run all three approaches above, then click "Review" for comprehensive analysis...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
